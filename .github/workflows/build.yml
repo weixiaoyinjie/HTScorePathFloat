@@ -1,39 +1,34 @@
-
 name: Build APK
-
-on:
-  workflow_dispatch:
-  push:
-
+on: [workflow_dispatch, push]
 jobs:
   build:
     runs-on: ubuntu-24.04
-
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Extract Source ZIP
+      - uses: actions/checkout@v4
+      - name: Extract source if needed
+        shell: bash
         run: |
-          mkdir -p source
-          unzip -o HTScorePathFloat_v1_1_PureOverlay_OneUpload.zip -d source
-          test -f source/settings.gradle
-          test -f source/app/build.gradle
-
+          if [ -f HTScorePathFloat_v1_2_ResizeClose_OneUpload.zip ]; then
+            mkdir -p source
+            unzip -o HTScorePathFloat_v1_2_ResizeClose_OneUpload.zip -d source
+            echo "PROJECT_DIR=source" >> "$GITHUB_ENV"
+          elif [ -f settings.gradle ] && [ -f app/build.gradle ]; then
+            echo "PROJECT_DIR=." >> "$GITHUB_ENV"
+          else
+            echo 'Missing v1.2 source ZIP' >&2
+            exit 1
+          fi
       - name: Enable AndroidX
         run: |
-          touch source/gradle.properties
-          sed -i '/^android.useAndroidX=/d' source/gradle.properties
-          sed -i '/^android.enableJetifier=/d' source/gradle.properties
-          printf '\nandroid.useAndroidX=true\nandroid.enableJetifier=true\n' >> source/gradle.properties
-          cat source/gradle.properties
-
-      - name: Setup Java
-        uses: actions/setup-java@v4
+          test -f "$PROJECT_DIR/settings.gradle"
+          test -f "$PROJECT_DIR/app/build.gradle"
+          touch "$PROJECT_DIR/gradle.properties"
+          sed -i '/^android.useAndroidX=/d; /^android.enableJetifier=/d' "$PROJECT_DIR/gradle.properties"
+          printf '\nandroid.useAndroidX=true\nandroid.enableJetifier=true\n' >> "$PROJECT_DIR/gradle.properties"
+      - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-
       - name: Prepare Android SDK
         shell: bash
         run: |
@@ -44,19 +39,13 @@ jobs:
           if [ ! -f "$SDK/platforms/android-35/android.jar" ] || [ ! -d "$SDK/build-tools/35.0.0" ]; then
             "$MANAGER" --install "platforms;android-35" "build-tools;35.0.0"
           fi
-
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-
       - name: Build APK
-        working-directory: source
-        run: gradle :app:assembleDebug --no-daemon --stacktrace -Pandroid.useAndroidX=true -Pandroid.enableJetifier=true
-
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
+        run: gradle -p "$PROJECT_DIR" :app:assembleDebug --no-daemon --stacktrace -Pandroid.useAndroidX=true -Pandroid.enableJetifier=true
+      - uses: actions/upload-artifact@v4
         with:
-          name: HTScorePathFloat-v1.1
-          path: source/app/build/outputs/apk/debug/app-debug.apk
+          name: HTScorePathFloat-v1.2
+          path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
