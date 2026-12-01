@@ -8,14 +8,14 @@ jobs:
       - name: Extract source if needed
         shell: bash
         run: |
-          if [ -f HTScorePathFloat_v1_2_ResizeClose_OneUpload.zip ]; then
+          if [ -f HTScorePathFloat_v1_3_AllPrincipal_OneUpload.zip ]; then
             mkdir -p source
-            unzip -o HTScorePathFloat_v1_2_ResizeClose_OneUpload.zip -d source
+            unzip -o HTScorePathFloat_v1_3_AllPrincipal_OneUpload.zip -d source
             echo "PROJECT_DIR=source" >> "$GITHUB_ENV"
           elif [ -f settings.gradle ] && [ -f app/build.gradle ]; then
             echo "PROJECT_DIR=." >> "$GITHUB_ENV"
           else
-            echo 'Missing v1.2 source ZIP' >&2
+            echo 'Missing v1.3 source ZIP' >&2
             exit 1
           fi
       - name: Enable AndroidX
@@ -46,6 +46,6 @@ jobs:
         run: gradle -p "$PROJECT_DIR" :app:assembleDebug --no-daemon --stacktrace -Pandroid.useAndroidX=true -Pandroid.enableJetifier=true
       - uses: actions/upload-artifact@v4
         with:
-          name: HTScorePathFloat-v1.2
+          name: HTScorePathFloat-v1.3
           path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
