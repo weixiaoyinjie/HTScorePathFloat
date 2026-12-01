@@ -17,9 +17,16 @@ jobs:
         run: |
           mkdir -p source
           unzip -o HTScorePathFloat_v1_1_PureOverlay_OneUpload.zip -d source
-          ls -la source
           test -f source/settings.gradle
           test -f source/app/build.gradle
+
+      - name: Enable AndroidX
+        run: |
+          touch source/gradle.properties
+          sed -i '/^android.useAndroidX=/d' source/gradle.properties
+          sed -i '/^android.enableJetifier=/d' source/gradle.properties
+          printf '\nandroid.useAndroidX=true\nandroid.enableJetifier=true\n' >> source/gradle.properties
+          cat source/gradle.properties
 
       - name: Setup Java
         uses: actions/setup-java@v4
@@ -45,7 +52,7 @@ jobs:
 
       - name: Build APK
         working-directory: source
-        run: gradle :app:assembleDebug --no-daemon --stacktrace
+        run: gradle :app:assembleDebug --no-daemon --stacktrace -Pandroid.useAndroidX=true -Pandroid.enableJetifier=true
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
